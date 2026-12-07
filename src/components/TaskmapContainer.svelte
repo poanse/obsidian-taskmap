@@ -16,6 +16,7 @@
 	import {
 		clampZoomScale,
 		historyKeyAction,
+		clipboardKeyAction,
 		isRemoveTaskKey,
 		MAX_ZOOM_SCALE,
 		MIN_ZOOM_SCALE,
@@ -101,7 +102,20 @@
 			e.stopPropagation();
 			return;
 		}
+		const clipboardAction = clipboardKeyAction(e, Platform.isMacOS);
+		if (clipboardAction !== null) {
+			e.preventDefault();
+			e.stopPropagation();
+			const selected = context.selectedTaskId;
+			if (clipboardAction === "paste") {
+				await context.pasteInto(selected !== NoTaskId ? selected : context.focusedTaskId);
+			} else if (selected !== NoTaskId) {
+				context.copyTask(selected, clipboardAction === "cut");
+			}
+			return;
+		}
 		if (e.key === "Escape") {
+			context.cancelNesting();
 			context.setSelectedTaskId(NoTaskId);
 			context.cancelReparenting();
 			context.chosenBlockerId = NoTaskId;

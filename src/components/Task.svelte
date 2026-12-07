@@ -4,7 +4,7 @@
 	import TaskText from "./TaskText.svelte";
 	import AddTaskButton from "./AddTaskButton.svelte";
 	import HideBranchButton from "./HideBranchButton.svelte";
-	import {NoTaskId} from "../NodePositionsCalculator";
+	import {NoTaskId, RootTaskId} from "../NodePositionsCalculator";
 	import {KeyRound, LockKeyhole, MessageSquare} from "lucide-svelte";
 	import {Menu} from "obsidian";
 	import {MouseDown} from "../types";
@@ -67,6 +67,21 @@
 				.setIcon("messages-square")
 				.onClick(() => context.openComments(taskId)));
 		}
+		menu.addSeparator();
+		menu.addItem((item) => item
+			.setTitle("Copy")
+			.setIcon("copy")
+			.onClick(() => context.copyTask(taskId)));
+		if (taskId !== RootTaskId) {
+			menu.addItem((item) => item
+				.setTitle("Cut")
+				.setIcon("scissors")
+				.onClick(() => context.copyTask(taskId, true)));
+		}
+		menu.addItem((item) => item
+			.setTitle("Paste as subtask")
+			.setIcon("clipboard-paste")
+			.onClick(() => void context.pasteInto(taskId)));
 		menu.showAtMouseEvent(event);
 	}
 
@@ -165,6 +180,7 @@
 				}
 				class:unselect={isUnselected}
 				class:blocker-highlight={isBlockerHighlight}
+				class:nest-target={context.nestTargetId === taskId}
 				onpointerenter={() => isHovered = true}
 				onpointerleave={() => isHovered = false}
 				onpointerdown={(e: PointerEvent) => {
@@ -316,6 +332,11 @@
 	.task.done.unselect {
 		border-color: color-mix(in srgb, var(--tm-done-icon) 100%, var(--tm-dim-target) 50%);
 		background-color: color-mix(in srgb, var(--tm-done-bg) 100%, var(--tm-dim-target) 50%);
+	}
+	/* The task a dragged task will become a child of when dropped. */
+	.task.nest-target {
+		outline: 3px dashed var(--tm-icon-active);
+		outline-offset: 6px;
 	}
 	.task.blocker-highlight {
 		--tm-blocker-stripe: color-mix(in srgb, var(--tm-blocker-border) 10%, transparent);

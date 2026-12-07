@@ -19,7 +19,9 @@ import {
 	RemoveBlockerPairAction,
 	ChangeParentAction,
 	SetTaskNameAction,
+	PasteBranchesAction,
 } from "./Action";
+import type { ClipNode } from "./taskClipboard";
 
 export class VersionedData {
 	private data: ProjectData;
@@ -124,11 +126,23 @@ export class VersionedData {
 		}
 	};
 
-	public changeParent = (taskId: TaskId, newParentId: TaskId) => {
+	/** Without insertPriority the task becomes the last child. */
+	public changeParent = (
+		taskId: TaskId,
+		newParentId: TaskId,
+		insertPriority?: number,
+	) => {
 		this.history.execute(
-			new ChangeParentAction(taskId, newParentId),
+			new ChangeParentAction(taskId, newParentId, insertPriority),
 			this.data,
 		);
+	};
+
+	/** Pastes branches as the last children of parentId. Returns the first new task's id. */
+	public pasteBranches = (parentId: TaskId, nodes: ClipNode[]): TaskId => {
+		const action = new PasteBranchesAction(parentId, nodes);
+		this.history.execute(action, this.data);
+		return action.firstId!;
 	};
 
 	public setTaskSizeOverride = (taskId: TaskId, size: Vector2) => {

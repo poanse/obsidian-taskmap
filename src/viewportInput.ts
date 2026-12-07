@@ -144,6 +144,26 @@ export function isRemoveTaskKey(
 	return event.key === "Backspace" && usesCommandModifier(event, isMac);
 }
 
+/** Cmd/Ctrl+C copies, Cmd/Ctrl+X cuts and Cmd/Ctrl+V pastes tasks. */
+export function clipboardKeyAction(
+	event: { key: string; shiftKey: boolean; altKey: boolean; ctrlKey: boolean; metaKey: boolean },
+	isMac: boolean,
+): "copy" | "cut" | "paste" | null {
+	if (!usesCommandModifier(event, isMac) || event.shiftKey || event.altKey) {
+		return null;
+	}
+	switch (event.key.toLowerCase()) {
+		case "c":
+			return "copy";
+		case "x":
+			return "cut";
+		case "v":
+			return "paste";
+		default:
+			return null;
+	}
+}
+
 /** 1 zooms in, -1 zooms out, null is not a zoom key. */
 export function zoomKeyDirection(event: { key: string }): 1 | -1 | null {
 	if (event.key === "ArrowUp") {

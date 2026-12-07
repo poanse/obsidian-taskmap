@@ -10,6 +10,7 @@ import { TaskmapSettingTab } from "./TaskmapSettingTab";
 import { FileWatcherWithCache } from "./FileWatcherWithCache";
 import { LOGO_CONTENT, LOGO_NAME } from "./Constants";
 import { newMapData } from "./SaveManager";
+import type { ClipNode } from "./data/taskClipboard";
 import "./theme.css";
 
 export const FILE_EXTENSION = "taskmap";
@@ -17,6 +18,8 @@ const MAX_NAME_SUFFIX = 10;
 
 export default class TaskmapPlugin extends Plugin {
 	declare settings: TaskmapSettings;
+	/** Branches copied or cut from any open map, with the outline written to the system clipboard. */
+	taskClipboard: { nodes: ClipNode[]; text: string } | null = null;
 	private readonly filewatcher = new FileWatcherWithCache();
 
 	async onload() {
