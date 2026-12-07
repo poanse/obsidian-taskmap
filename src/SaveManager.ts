@@ -22,6 +22,8 @@ export function serializeProjectData(projectData: ProjectData) {
 			),
 			layout: projectData.layout,
 			compact: projectData.compact,
+			// Left out until chosen, so the map follows its layout's default.
+			lineStyle: projectData.lineStyle,
 			comments: projectData.comments,
 		},
 		null,

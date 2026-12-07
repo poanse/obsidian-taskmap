@@ -1,7 +1,9 @@
 ﻿import {
 	type BlockerPair,
 	isLayoutChoice,
+	isLineStyle,
 	LayoutChoice,
+	type LineStyle,
 	StatusCode,
 	type TaskData,
 	type TaskId,
@@ -15,6 +17,7 @@ import {
 	type ProjectFileParsed,
 } from "./ProjectDataSchema";
 import { createComment, type TaskComment } from "./comments";
+import { defaultLineStyle } from "../layoutOptions";
 
 export class ProjectData {
 	// cannot use just SvelteMap<TaskId, Task> because it breaks reactivity
@@ -31,6 +34,8 @@ export class ProjectData {
 	taskSizeOverrides: SvelteMap<TaskId, Vector2>;
 	layout: LayoutChoice;
 	compact: boolean;
+	/** Undefined until chosen; see getLineStyle. */
+	lineStyle: LineStyle | undefined;
 	comments: TaskComment[];
 
 	public static getDefault(): ProjectData {
@@ -54,6 +59,9 @@ export class ProjectData {
 			isLayoutChoice(obj.layout) ? obj.layout : LayoutChoice.Tree,
 		);
 		this.compact = obj.compact ?? true;
+		this.lineStyle = $state(
+			isLineStyle(obj.lineStyle) ? obj.lineStyle : undefined,
+		);
 		this.comments = $state(obj.comments ?? []);
 		this.curTaskId = obj.curTaskId;
 		this.taskSizeOverrides = new SvelteMap(
@@ -575,6 +583,15 @@ export class ProjectData {
 
 	public setCompact = (compact: boolean) => {
 		this.compact = compact;
+	};
+
+	/** The chosen line style, or the layout's default when none was chosen. */
+	public getLineStyle = (): LineStyle => {
+		return this.lineStyle ?? defaultLineStyle(this.layout);
+	};
+
+	public setLineStyle = (lineStyle: LineStyle) => {
+		this.lineStyle = lineStyle;
 	};
 
 	public setFolderPath = (path: string | undefined) => {

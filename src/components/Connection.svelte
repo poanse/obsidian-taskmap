@@ -52,7 +52,7 @@
 				: along(startPoint) + (isStartTaskDepthLE(startTaskId, endTaskId) ? 1 : -1) * depthGap / 2;
 			return blockerPath(startPoint, endPoint, elbow, vertical);
 		} else {
-			return parentChildCurvePath(startPoint, endPoint, vertical);
+			return parentChildCurvePath(startPoint, endPoint, vertical, context.versionedData.getLineStyle());
 		}
 	});
 </script>

@@ -2,6 +2,7 @@
 import {
 	type BlockerPair,
 	type LayoutChoice,
+	type LineStyle,
 	StatusCode,
 	type TaskId,
 	type Vector2,
@@ -172,6 +173,14 @@ export class VersionedData {
 
 	public setCompact = (compact: boolean) => {
 		this.data.setCompact(compact);
+	};
+
+	public getLineStyle = (): LineStyle => {
+		return this.data.getLineStyle();
+	};
+
+	public setLineStyle = (lineStyle: LineStyle) => {
+		this.data.setLineStyle(lineStyle);
 	};
 
 	// Comments sit outside undo history, like task sizes: undoing a task edit

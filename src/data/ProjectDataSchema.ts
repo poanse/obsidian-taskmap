@@ -69,6 +69,8 @@ export const projectFileSchema = v.object({
 	// A string rather than a picklist, so a layout added later doesn't make the file unreadable.
 	layout: v.optional(v.string()),
 	compact: v.optional(v.boolean()),
+	// A string for the same reason as layout. Missing means the layout's default.
+	lineStyle: v.optional(v.string()),
 	// Optional, so files saved before comments existed still load.
 	comments: v.optional(v.array(commentSchema)),
 });
@@ -82,6 +84,7 @@ export type ProjectFileParsed = {
 	taskSizeOverrides: TaskSizeOverrideEntry[];
 	layout?: string;
 	compact?: boolean;
+	lineStyle?: string;
 	comments?: TaskComment[];
 };
 
@@ -131,6 +134,7 @@ export function parseProjectFileJson(parsed: unknown): ProjectFileParsed {
 		taskSizeOverrides: o.taskSizeOverrides ?? [],
 		layout: o.layout,
 		compact: o.compact,
+		lineStyle: o.lineStyle,
 		comments: normaliseComments(o.comments ?? []),
 	};
 }

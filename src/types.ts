@@ -26,6 +26,7 @@ export enum SettingsIconCode {
 	ZOOM_IN,
 	SHORTCUTS,
 	LAYOUT,
+	LINE_STYLE,
 }
 
 export enum StatusCode {
@@ -130,4 +131,14 @@ export function isLayoutChoice(value: unknown): value is LayoutChoice {
 /** Whether depth runs down the map rather than across it. */
 export function isVerticalLayout(layout: LayoutChoice): boolean {
 	return layout === LayoutChoice.TopDown;
+}
+
+/** How parent–child links are drawn. */
+export enum LineStyle {
+	RightAngle = "right-angle",
+	Curved = "curved",
+}
+
+export function isLineStyle(value: unknown): value is LineStyle {
+	return Object.values<unknown>(LineStyle).includes(value);
 }

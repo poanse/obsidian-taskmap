@@ -1,4 +1,4 @@
-import { LayoutChoice } from "./types";
+import { LayoutChoice, LineStyle } from "./types";
 
 export const LAYOUT_LABELS: Record<LayoutChoice, string> = {
 	[LayoutChoice.Tree]: "Tree",
@@ -6,15 +6,40 @@ export const LAYOUT_LABELS: Record<LayoutChoice, string> = {
 	[LayoutChoice.TopDown]: "Top down",
 };
 
-/** The View options menu, in order. Keys 1, 2 and 3 pick these while it is open. */
-export const VIEW_OPTIONS: Array<{ layout: LayoutChoice; label: string }> = [
-	{ layout: LayoutChoice.Tree, label: "Tree (left to right)" },
-	{ layout: LayoutChoice.TopDown, label: "Top-down (flowchart)" },
-	{ layout: LayoutChoice.DoubleRow, label: "Double row" },
+/** Order the layout button steps through. */
+export const LAYOUT_CYCLE: LayoutChoice[] = [
+	LayoutChoice.Tree,
+	LayoutChoice.TopDown,
+	LayoutChoice.DoubleRow,
 ];
 
-/** The option a number key picks, or undefined for any other key. */
-export function viewOptionForKey(key: string): LayoutChoice | undefined {
-	const idx = Number(key) - 1;
-	return Number.isInteger(idx) ? VIEW_OPTIONS[idx]?.layout : undefined;
+export function nextLayout(layout: LayoutChoice): LayoutChoice {
+	const idx = LAYOUT_CYCLE.indexOf(layout);
+	return LAYOUT_CYCLE[(idx + 1) % LAYOUT_CYCLE.length];
+}
+
+export function layoutButtonTooltip(layout: LayoutChoice): string {
+	return `Layout: ${LAYOUT_LABELS[layout]} (click for ${LAYOUT_LABELS[nextLayout(layout)]})`;
+}
+
+export const LINE_STYLE_LABELS: Record<LineStyle, string> = {
+	[LineStyle.RightAngle]: "Right-angle",
+	[LineStyle.Curved]: "Curved",
+};
+
+/** Line style of a map that has not chosen one: right angles for top down, curves otherwise. */
+export function defaultLineStyle(layout: LayoutChoice): LineStyle {
+	return layout === LayoutChoice.TopDown
+		? LineStyle.RightAngle
+		: LineStyle.Curved;
+}
+
+export function otherLineStyle(style: LineStyle): LineStyle {
+	return style === LineStyle.RightAngle
+		? LineStyle.Curved
+		: LineStyle.RightAngle;
+}
+
+export function lineStyleButtonTooltip(style: LineStyle): string {
+	return `Lines: ${LINE_STYLE_LABELS[style]} (click for ${LINE_STYLE_LABELS[otherLineStyle(style)]})`;
 }
