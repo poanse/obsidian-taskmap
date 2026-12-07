@@ -8,6 +8,7 @@ import {
 } from "obsidian";
 import type TaskmapPlugin from "./main";
 import { FolderSuggest } from "./helpers/FolderSuggest";
+import { isLayoutChoice, LayoutChoice } from "./types";
 import {
 	DEFAULT_SETTINGS,
 	isSettingKey,
@@ -56,6 +57,19 @@ export class TaskmapSettingTab extends PluginSettingTab {
 				},
 			},
 			{
+				name: "Default layout",
+				desc: "Layout of new maps. Change a map's layout in its project settings.",
+				control: {
+					type: "dropdown",
+					key: "defaultLayout",
+					options: {
+						[LayoutChoice.Tree]: "Tree",
+						[LayoutChoice.DoubleRow]: "Double row",
+						[LayoutChoice.TopDown]: "Top down",
+					},
+				},
+			},
+			{
 				name: "Zoom sensitivity (touchpad)",
 				desc: "Pinch to zoom, as a percentage",
 				control: {
@@ -99,13 +113,23 @@ export class TaskmapSettingTab extends PluginSettingTab {
 					validate: (value: string) => {
 						if (
 							value === "" ||
-							this.app.vault.getAbstractFileByPath(value) instanceof
-								TFolder
+							this.app.vault.getAbstractFileByPath(
+								value,
+							) instanceof TFolder
 						) {
 							return;
 						}
 						return "Choose an existing folder.";
 					},
+				},
+			},
+			{
+				name: "Comment author",
+				desc: "Name shown on comments you add to tasks.",
+				control: {
+					type: "text",
+					key: "commentAuthor",
+					placeholder: "Me",
 				},
 			},
 		];
@@ -120,6 +144,9 @@ export class TaskmapSettingTab extends PluginSettingTab {
 			return;
 		}
 		if (key === "theme" && !isThemeChoice(value)) {
+			return;
+		}
+		if (key === "defaultLayout" && !isLayoutChoice(value)) {
 			return;
 		}
 		Object.assign(this.plugin.settings, { [key]: value });
@@ -147,7 +174,9 @@ export class TaskmapSettingTab extends PluginSettingTab {
 			setting.addToggle((toggle) =>
 				toggle
 					.setValue(this.plugin.settings[control.key] === true)
-					.onChange((next) => this.setControlValue(control.key, next)),
+					.onChange((next) =>
+						this.setControlValue(control.key, next),
+					),
 			);
 			return;
 		}

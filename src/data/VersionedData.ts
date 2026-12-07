@@ -174,6 +174,28 @@ export class VersionedData {
 		this.data.setCompact(compact);
 	};
 
+	// Comments sit outside undo history, like task sizes: undoing a task edit
+	// should not remove a comment someone wrote in the meantime.
+	public getComments = (taskId: TaskId) => {
+		return this.data.getComments(taskId);
+	};
+
+	public addComment = (taskId: TaskId, author: string, text: string) => {
+		return this.data.addComment(taskId, author, text);
+	};
+
+	public editComment = (id: string, text: string) => {
+		this.data.editComment(id, text);
+	};
+
+	public setCommentResolved = (id: string, resolved: boolean) => {
+		this.data.setCommentResolved(id, resolved);
+	};
+
+	public deleteComment = (id: string) => {
+		this.data.deleteComment(id);
+	};
+
 	public getTasks = (includeDeleted = false) => {
 		return this.data.getTasks(includeDeleted);
 	};

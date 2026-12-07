@@ -6,6 +6,7 @@ import { isLayoutChoice, LayoutChoice } from "./types";
 const LAYOUT_OPTIONS: Record<LayoutChoice, string> = {
 	[LayoutChoice.Tree]: "Tree",
 	[LayoutChoice.DoubleRow]: "Double row",
+	[LayoutChoice.TopDown]: "Top down",
 };
 
 export class ProjectSettingsModal extends Modal {
@@ -43,7 +44,7 @@ export class ProjectSettingsModal extends Modal {
 		new Setting(contentEl)
 			.setName("Layout")
 			.setDesc(
-				"How the root's children are placed: in a column, or alternating between rows above and below the root.",
+				"Tree grows to the right. Double row alternates the root's children above and below the root. Top down grows downwards, with siblings side by side.",
 			)
 			.addDropdown((dropdown) =>
 				dropdown

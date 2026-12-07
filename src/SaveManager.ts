@@ -5,6 +5,7 @@ import {
 	TaskmapDataError,
 	TASKMAP_FILE_SCHEMA_VERSION,
 } from "./data/ProjectDataSchema";
+import type { LayoutChoice } from "./types";
 
 export { TaskmapDataError };
 
@@ -21,10 +22,18 @@ export function serializeProjectData(projectData: ProjectData) {
 			),
 			layout: projectData.layout,
 			compact: projectData.compact,
+			comments: projectData.comments,
 		},
 		null,
 		2,
 	);
+}
+
+/** Contents of a new map that uses the given layout. */
+export function newMapData(layout: LayoutChoice) {
+	const projectData = ProjectData.getDefault();
+	projectData.setLayout(layout);
+	return serializeProjectData(projectData);
 }
 
 export async function updateFile(

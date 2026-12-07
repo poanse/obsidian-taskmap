@@ -1,6 +1,7 @@
 import TaskmapPlugin from "./main";
 import {
 	type BlockerPair,
+	isVerticalLayout,
 	LayoutChoice,
 	MouseDown,
 	StatusCode,
@@ -32,8 +33,10 @@ import {
 import { HistoryManager } from "./data/HistoryManager.svelte";
 import type { ProjectData } from "./data/ProjectData.svelte.js";
 import { VersionedData } from "./data/VersionedData";
-import { innerHeight } from "svelte/reactivity/window";
+import { innerHeight, innerWidth } from "svelte/reactivity/window";
 import { TASK_SIZE } from "./Constants";
+import { placeInLine } from "./dragOrder";
+import { CommentsModal } from "./CommentsModal";
 
 const DEFAULT_TOOLBAR_STATUS = StatusCode.DRAFT;
 
@@ -195,7 +198,7 @@ export class Context {
 		const parentId = this.versionedData.getTask(taskId).parentId;
 		if (
 			parentId !== RootTaskId ||
-			this.versionedData.getLayout() === LayoutChoice.Tree
+			this.versionedData.getLayout() !== LayoutChoice.DoubleRow
 		) {
 			return null;
 		}
@@ -356,8 +359,8 @@ export class Context {
 
 	public updateTaskPositions(draggingOnly = false) {
 		if (!draggingOnly) {
-			this.nodePositionsCalculator.Layout =
-				this.versionedData.getLayout();
+			const layout = this.versionedData.getLayout();
+			this.nodePositionsCalculator.Layout = layout;
 			this.nodePositionsCalculator.Compact =
 				this.versionedData.getCompact();
 			this.nodePositionsCalculator.FocusedTaskId = this.focusedTaskId;
@@ -366,10 +369,7 @@ export class Context {
 					this.versionedData
 						.getTasks()
 						.filter((t) => !this.isTaskHidden(t.taskId)),
-					{
-						x: 0,
-						y: (innerHeight.current ?? 0) / 2 - TASK_SIZE.height,
-					},
+					this.rootPosition(layout),
 					this.versionedData.getTaskSizeOverrides(),
 				);
 
@@ -452,18 +452,37 @@ export class Context {
 		return false;
 	}
 
-	/** Place among the siblings ordered top to bottom. */
+	/** The root sits mid-left in a rightward layout and top-centre in top down. */
+	private rootPosition(layout: LayoutChoice): Vector2 {
+		if (isVerticalLayout(layout)) {
+			return {
+				x: (innerWidth.current ?? 0) / 2 - TASK_SIZE.width / 2,
+				y: TASK_SIZE.height,
+			};
+		}
+		return {
+			x: 0,
+			y: (innerHeight.current ?? 0) / 2 - TASK_SIZE.height,
+		};
+	}
+
+	/** Place among the siblings in reading order. */
 	private draggedTaskPriorityInColumn() {
 		const draggedParentId = this.versionedData.getTask(
 			this.draggedTaskId,
 		).parentId;
-		const targetY = (taskId: TaskId) =>
-			this.taskPositions.get(taskId)!.target.y;
-		return this.versionedData
+		const siblings = this.versionedData
 			.getChildren(draggedParentId)
 			.filter((taskId) => this.taskPositions.has(taskId))
-			.sort((left, right) => targetY(left) - targetY(right))
-			.findIndex((t) => t == this.draggedTaskId);
+			.map((id) => ({
+				id,
+				position: this.taskPositions.get(id)!.target,
+			}));
+		return placeInLine(
+			siblings,
+			this.draggedTaskId,
+			isVerticalLayout(this.versionedData.getLayout()),
+		);
 	}
 
 	/** Priority of the drag-start slot nearest to the dragged task's centre. */
@@ -483,6 +502,10 @@ export class Context {
 
 	public isSelected(taskId: number) {
 		return this.selectedTaskId == taskId;
+	}
+
+	public openComments(taskId: TaskId) {
+		new CommentsModal(this, taskId).open();
 	}
 
 	public setSelectedTaskId(taskId: number) {

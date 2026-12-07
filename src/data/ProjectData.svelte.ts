@@ -14,6 +14,7 @@ import {
 	TASKMAP_FILE_SCHEMA_VERSION,
 	type ProjectFileParsed,
 } from "./ProjectDataSchema";
+import { createComment, type TaskComment } from "./comments";
 
 export class ProjectData {
 	// cannot use just SvelteMap<TaskId, Task> because it breaks reactivity
@@ -30,6 +31,7 @@ export class ProjectData {
 	taskSizeOverrides: SvelteMap<TaskId, Vector2>;
 	layout: LayoutChoice;
 	compact: boolean;
+	comments: TaskComment[];
 
 	public static getDefault(): ProjectData {
 		return new ProjectData({
@@ -51,6 +53,7 @@ export class ProjectData {
 			? obj.layout
 			: LayoutChoice.Tree;
 		this.compact = obj.compact ?? true;
+		this.comments = $state(obj.comments ?? []);
 		this.curTaskId = obj.curTaskId;
 		this.taskSizeOverrides = new SvelteMap(
 			(obj.taskSizeOverrides ?? []).map(({ taskId, x, y }) => [
@@ -576,4 +579,41 @@ export class ProjectData {
 	public setFolderPath = (path: string | undefined) => {
 		this.folderPath = path === "" ? undefined : path;
 	};
+
+	/** Comments on a task, oldest first. */
+	public getComments(taskId: TaskId): TaskComment[] {
+		return this.comments.filter((c) => c.taskId === taskId);
+	}
+
+	public addComment(
+		taskId: TaskId,
+		author: string,
+		text: string,
+		now?: Date,
+	): TaskComment {
+		const comment = createComment(this.comments, taskId, author, text, now);
+		this.comments.push(comment);
+		return comment;
+	}
+
+	public editComment(id: string, text: string) {
+		const comment = this.comments.find((c) => c.id === id);
+		if (comment) {
+			comment.text = text;
+		}
+	}
+
+	public setCommentResolved(id: string, resolved: boolean) {
+		const comment = this.comments.find((c) => c.id === id);
+		if (comment) {
+			comment.resolved = resolved;
+		}
+	}
+
+	public deleteComment(id: string) {
+		const idx = this.comments.findIndex((c) => c.id === id);
+		if (idx !== -1) {
+			this.comments.splice(idx, 1);
+		}
+	}
 }

@@ -1,6 +1,7 @@
 ﻿<script lang="ts">
 	import { Context } from "../Context.svelte.js";
 	import {ParentToChildHorizontalGap} from "../NodePositionsCalculator";
+	import {isVerticalLayout} from "../types";
 	import { Eye, EyeClosed  } from 'lucide-svelte';
 
 	const { taskId, context }: { taskId: number, context: Context } = $props();
@@ -17,8 +18,14 @@
 	// should be in line with css below
 	const buttonHalfSize = 25;
 	let taskSize = $derived(context.getTaskSize(taskId));
-	let left = $derived(taskSize.x + ParentToChildHorizontalGap / 2 - buttonHalfSize);
-	let top = $derived(taskSize.y / 2 - buttonHalfSize);
+	let vertical = $derived(isVerticalLayout(context.versionedData.getLayout()));
+	// Top down: below the card, clear of the add button on its bottom edge.
+	let left = $derived(vertical
+		? taskSize.x / 2 - buttonHalfSize
+		: taskSize.x + ParentToChildHorizontalGap / 2 - buttonHalfSize);
+	let top = $derived(vertical
+		? taskSize.y + buttonHalfSize
+		: taskSize.y / 2 - buttonHalfSize);
 </script>
 
 <div

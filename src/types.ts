@@ -112,12 +112,21 @@ export type BlockerPair = {
 	blocked: TaskId;
 };
 
-/** Placement of the root's children; deeper tasks always grow to the right. */
+/**
+ * Tree and double row grow to the right; double row changes only where the
+ * root's children sit. Top down grows downwards, with siblings side by side.
+ */
 export enum LayoutChoice {
 	Tree = "tree",
 	DoubleRow = "double-row",
+	TopDown = "top-down",
 }
 
 export function isLayoutChoice(value: unknown): value is LayoutChoice {
 	return Object.values<unknown>(LayoutChoice).includes(value);
+}
+
+/** Whether depth runs down the map rather than across it. */
+export function isVerticalLayout(layout: LayoutChoice): boolean {
+	return layout === LayoutChoice.TopDown;
 }
