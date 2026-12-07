@@ -1,8 +1,9 @@
 import * as v from "valibot";
 import type { FlatErrors } from "valibot";
 import { StatusCode, type BlockerPair, type TaskData } from "../types";
+import { normaliseComments, type TaskComment } from "./comments";
 
-/** 
+/**
  * Bump when the on-disk JSON shape changes (migrations can branch on this).
  * v2: normalize sibling priorities after reparent
  * v3: added taskSizeOverride
@@ -41,6 +42,16 @@ const taskSizeOverrideSchema = v.object({
 
 export type TaskSizeOverrideEntry = { taskId: number; x: number; y: number };
 
+// Only taskId and text are required, so an agent can append a comment by hand.
+const commentSchema = v.object({
+	id: v.optional(v.string()),
+	taskId: v.pipe(v.number(), v.integer()),
+	author: v.optional(v.string()),
+	text: v.string(),
+	createdAt: v.optional(v.string()),
+	resolved: v.optional(v.boolean()),
+});
+
 export const projectFileSchema = v.object({
 	schemaVersion: v.optional(
 		v.pipe(
@@ -58,6 +69,10 @@ export const projectFileSchema = v.object({
 	// A string rather than a picklist, so a layout added later doesn't make the file unreadable.
 	layout: v.optional(v.string()),
 	compact: v.optional(v.boolean()),
+	// A string for the same reason as layout. Missing means the layout's default.
+	lineStyle: v.optional(v.string()),
+	// Optional, so files saved before comments existed still load.
+	comments: v.optional(v.array(commentSchema)),
 });
 
 export type ProjectFileParsed = {
@@ -69,6 +84,8 @@ export type ProjectFileParsed = {
 	taskSizeOverrides: TaskSizeOverrideEntry[];
 	layout?: string;
 	compact?: boolean;
+	lineStyle?: string;
+	comments?: TaskComment[];
 };
 
 export class TaskmapDataError extends Error {
@@ -117,5 +134,7 @@ export function parseProjectFileJson(parsed: unknown): ProjectFileParsed {
 		taskSizeOverrides: o.taskSizeOverrides ?? [],
 		layout: o.layout,
 		compact: o.compact,
+		lineStyle: o.lineStyle,
+		comments: normaliseComments(o.comments ?? []),
 	};
 }

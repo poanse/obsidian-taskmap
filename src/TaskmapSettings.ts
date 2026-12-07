@@ -1,3 +1,5 @@
+import { LayoutChoice } from "./types";
+
 export enum ThemeChoice {
 	Obsidian = "obsidian",
 	Light = "light",
@@ -18,6 +20,10 @@ export interface TaskmapSettings {
 	reversePan: boolean;
 	newNoteFolder: string;
 	theme: ThemeChoice;
+	/** Layout of a newly created map. Each map can change it in project settings. */
+	defaultLayout: LayoutChoice;
+	/** Name written on new comments. */
+	commentAuthor: string;
 }
 
 export const DEFAULT_SETTINGS: TaskmapSettings = {
@@ -27,6 +33,8 @@ export const DEFAULT_SETTINGS: TaskmapSettings = {
 	reversePan: true,
 	newNoteFolder: "",
 	theme: ThemeChoice.Obsidian,
+	defaultLayout: LayoutChoice.Tree,
+	commentAuthor: "",
 };
 
 export function isSettingKey(key: string): key is keyof TaskmapSettings {

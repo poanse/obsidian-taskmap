@@ -5,6 +5,7 @@
 	type Vector2,
 } from "../types";
 import { ProjectData } from "./ProjectData.svelte";
+import type { ClipNode } from "./taskClipboard";
 
 export interface Action {
 	do(data: ProjectData): void;
@@ -278,21 +279,23 @@ export class SetTaskPriorityAction implements Action {
 export class ChangeParentAction implements Action {
 	private taskId: TaskId;
 	private newParentId: TaskId;
+	private insertPriority?: number;
 	private oldParentId?: TaskId;
 	private oldPriority?: number;
 	private oldSiblingPriorities?: SavedPriorities;
 
-	constructor(taskId: TaskId, newParentId: number) {
+	/** Without insertPriority the task becomes the last child. */
+	constructor(taskId: TaskId, newParentId: number, insertPriority?: number) {
 		this.taskId = taskId;
 		this.newParentId = newParentId;
+		this.insertPriority = insertPriority;
 	}
 
 	do(data: ProjectData) {
 		this.oldParentId = data.getTask(this.taskId).parentId;
 		this.oldPriority = data.getTask(this.taskId).priority;
 		this.oldSiblingPriorities = saveChildPriorities(data, this.oldParentId);
-		// Append as the last child, matching a newly added task.
-		data.reparentChild(this.taskId, this.newParentId);
+		data.reparentChild(this.taskId, this.newParentId, this.insertPriority);
 	}
 
 	undo(data: ProjectData) {
@@ -363,5 +366,67 @@ export class RemoveBlockerPairAction implements Action {
 
 	undo(data: ProjectData): void {
 		data.addBlockerPair(this.blockerPair);
+	}
+}
+
+/**
+ * Adds copied branches as the last children of a task. The new tasks take the
+ * next ids, so undo removes them from the end of the list, like AddTaskAction.
+ */
+export class PasteBranchesAction implements Action {
+	private addedCount?: number;
+	/** Id of the first pasted task, set by do(). */
+	firstId?: TaskId;
+
+	constructor(
+		private readonly parentId: TaskId,
+		private readonly nodes: ClipNode[],
+	) {}
+
+	do(data: ProjectData): void {
+		const firstId = data.curTaskId;
+		const parentsOfLeaves = new Set<TaskId>();
+		let priority = data
+			.getChildren(this.parentId)
+			.reduce((max, id) => Math.max(max, data.getTask(id).priority + 1), 0);
+		const add = (node: ClipNode, parentId: TaskId, prio: number) => {
+			const taskId = data.curTaskId;
+			data.addTask({
+				taskId,
+				parentId,
+				status: node.status,
+				name: node.name,
+				...(node.path === undefined ? {} : { path: node.path }),
+				deleted: false,
+				hidden: node.hidden,
+				priority: prio,
+				depth: data.getTask(parentId).depth + 1,
+			});
+			if (node.children.length === 0) {
+				parentsOfLeaves.add(parentId);
+			}
+			node.children.forEach((child, idx) => add(child, taskId, idx));
+		};
+		for (const node of this.nodes) {
+			add(node, this.parentId, priority++);
+		}
+		this.firstId = firstId;
+		this.addedCount = data.curTaskId - firstId;
+		parentsOfLeaves.forEach((id) => data.recalcStatusRecursive(id));
+		data.recalcStatusRecursive(this.parentId);
+	}
+
+	undo(data: ProjectData): void {
+		if (this.addedCount === undefined || this.firstId === undefined) {
+			throw new Error();
+		}
+		if (data.curTaskId !== this.firstId + this.addedCount) {
+			throw new Error();
+		}
+		for (let i = 0; i < this.addedCount; i++) {
+			data.removeTask();
+		}
+		data.recalcStatusRecursive(this.parentId);
+		this.addedCount = undefined;
 	}
 }

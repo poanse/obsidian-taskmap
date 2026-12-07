@@ -23,7 +23,18 @@ export function shortcutDescriptions(isMac: boolean): ShortcutDescription[] {
 		},
 		{
 			action: "Remove selected task",
-			combos: [isMac ? ["Fn", "Delete"] : ["Delete"]],
+			combos: isMac
+				? [
+						[mod, "Delete"],
+						["Fn", "Delete"],
+					]
+				: [["Delete"], [mod, "Backspace"]],
+		},
+		{ action: "Copy selected task and subtasks", combos: [[mod, "C"]] },
+		{ action: "Cut selected task and subtasks", combos: [[mod, "X"]] },
+		{
+			action: "Paste as subtasks of the selected task",
+			combos: [[mod, "V"]],
 		},
 		{
 			action: "Clear selection or cancel toolbar action",

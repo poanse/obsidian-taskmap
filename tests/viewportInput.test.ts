@@ -2,8 +2,10 @@ import * as assert from "node:assert/strict";
 import { test } from "node:test";
 import {
 	canZoomInDirection,
+	clipboardKeyAction,
 	clampZoomScale,
 	historyKeyAction,
+	isRemoveTaskKey,
 	isDefaultZoomScale,
 	MAX_ZOOM_SCALE,
 	MIN_ZOOM_SCALE,
@@ -230,4 +232,44 @@ void test("on-screen zoom uses the keyboard zoom step and its limits", () => {
 	assert.equal(canZoomInDirection(MIN_ZOOM_SCALE, 1), true);
 	assert.equal(isDefaultZoomScale(1), true);
 	assert.equal(isDefaultZoomScale(scaleAfterKeyboardZoom(1, 1, 100)), false);
+});
+
+void test("Cmd+Delete on a Mac (Backspace key) or forward Delete removes the selected task", () => {
+	const key = (k: string, mods: { meta?: boolean; ctrl?: boolean } = {}) => ({
+		key: k,
+		metaKey: mods.meta ?? false,
+		ctrlKey: mods.ctrl ?? false,
+	});
+	assert.equal(isRemoveTaskKey(key("Backspace", { meta: true }), true), true);
+	assert.equal(isRemoveTaskKey(key("Backspace", { ctrl: true }), true), true);
+	assert.equal(isRemoveTaskKey(key("Delete"), true), true);
+	assert.equal(
+		isRemoveTaskKey(key("Backspace", { ctrl: true }), false),
+		true,
+	);
+	assert.equal(isRemoveTaskKey(key("Delete"), false), true);
+	// Plain Backspace stays harmless, and Cmd does not count off macOS.
+	assert.equal(isRemoveTaskKey(key("Backspace"), true), false);
+	assert.equal(
+		isRemoveTaskKey(key("Backspace", { meta: true }), false),
+		false,
+	);
+	assert.equal(isRemoveTaskKey(key("z", { meta: true }), true), false);
+});
+
+void test("Cmd/Ctrl+C, X and V copy, cut and paste tasks; with Shift or Alt they do nothing", () => {
+	const key = (k: string, mods: { meta?: boolean; ctrl?: boolean; shift?: boolean; alt?: boolean } = {}) => ({
+		key: k,
+		metaKey: mods.meta ?? false,
+		ctrlKey: mods.ctrl ?? false,
+		shiftKey: mods.shift ?? false,
+		altKey: mods.alt ?? false,
+	});
+	assert.equal(clipboardKeyAction(key("c", { meta: true }), true), "copy");
+	assert.equal(clipboardKeyAction(key("x", { meta: true }), true), "cut");
+	assert.equal(clipboardKeyAction(key("v", { ctrl: true }), false), "paste");
+	assert.equal(clipboardKeyAction(key("v"), true), null);
+	assert.equal(clipboardKeyAction(key("v", { meta: true, shift: true }), true), null);
+	assert.equal(clipboardKeyAction(key("c", { meta: true, alt: true }), true), null);
+	assert.equal(clipboardKeyAction(key("c", { meta: true }), false), null);
 });

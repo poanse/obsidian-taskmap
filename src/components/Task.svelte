@@ -1,11 +1,13 @@
-﻿<script lang="ts">
+<script lang="ts">
 	import {Context} from "../Context.svelte.js";
 	import {classStringFromStatusCode} from "../types";
 	import TaskText from "./TaskText.svelte";
 	import AddTaskButton from "./AddTaskButton.svelte";
 	import HideBranchButton from "./HideBranchButton.svelte";
-	import {NoTaskId} from "../NodePositionsCalculator";
-	import {KeyRound, LockKeyhole} from "lucide-svelte";
+	import {NoTaskId, RootTaskId} from "../NodePositionsCalculator";
+	import {KeyRound, LockKeyhole, MessageSquare} from "lucide-svelte";
+	import {Menu} from "obsidian";
+	import {MouseDown} from "../types";
 	import {onMount} from "svelte";
 
 	const {
@@ -48,6 +50,40 @@
 	));
 	// derived here is a must
 	let isSelected = $derived(context.isSelected(taskId));
+	let comments = $derived(context.versionedData.getComments(taskId));
+	let openCommentCount = $derived(comments.filter(c => !c.resolved).length);
+
+	function openContextMenu(event: MouseEvent) {
+		event.preventDefault();
+		event.stopPropagation();
+		const menu = new Menu();
+		menu.addItem((item) => item
+			.setTitle("Comment")
+			.setIcon("message-square-plus")
+			.onClick(() => context.openComments(taskId)));
+		if (comments.length > 0) {
+			menu.addItem((item) => item
+				.setTitle(`View comments (${comments.length})`)
+				.setIcon("messages-square")
+				.onClick(() => context.openComments(taskId)));
+		}
+		menu.addSeparator();
+		menu.addItem((item) => item
+			.setTitle("Copy")
+			.setIcon("copy")
+			.onClick(() => context.copyTask(taskId)));
+		if (taskId !== RootTaskId) {
+			menu.addItem((item) => item
+				.setTitle("Cut")
+				.setIcon("scissors")
+				.onClick(() => context.copyTask(taskId, true)));
+		}
+		menu.addItem((item) => item
+			.setTitle("Paste as subtask")
+			.setIcon("clipboard-paste")
+			.onClick(() => void context.pasteInto(taskId)));
+		menu.showAtMouseEvent(event);
+	}
 
 	function finishEditing() {
 		const selection = window.getSelection();
@@ -62,6 +98,11 @@
 
 	function onPointerUp(event: PointerEvent) {
 		console.debug(`Task clicked ${taskId}`);
+		if (event.button === MouseDown.RIGHT) {
+			// The context menu handles right-clicks.
+			event.stopPropagation();
+			return;
+		}
 		if (context.taskDraggingManager.isDragging) {
 			return;
 		}
@@ -139,15 +180,17 @@
 				}
 				class:unselect={isUnselected}
 				class:blocker-highlight={isBlockerHighlight}
+				class:nest-target={context.nestTargetId === taskId}
 				onpointerenter={() => isHovered = true}
 				onpointerleave={() => isHovered = false}
 				onpointerdown={(e: PointerEvent) => {
-					if (context.canStartTaskDragging(taskId)) {
+					if (e.button !== MouseDown.RIGHT && context.canStartTaskDragging(taskId)) {
 						context.startTaskDragging(e, taskId);
 					}
 					e.stopPropagation();
 				}}
 				onpointerup={onPointerUp}
+				oncontextmenu={openContextMenu}
 				onblur={() => finishEditing()}
 				role="presentation"
 				tabindex="-1"
@@ -198,6 +241,24 @@
 						}
 					/>
 				</div>
+			{/if}
+			{#if comments.length > 0}
+				<button
+					class="comment-badge"
+					class:all-resolved={openCommentCount === 0}
+					style="left: {context.getTaskSize(taskId).x - 52}px;"
+					aria-label={openCommentCount === 0 ? "All comments resolved" : `${openCommentCount} open comments`}
+					onpointerdown={(e) => e.stopPropagation()}
+					onpointerup={(e) => { e.stopPropagation(); context.openComments(taskId); }}
+				>
+					{#if openCommentCount === 0}
+						<MessageSquare size={14}/>
+						<span>✓</span>
+					{:else}
+						<MessageSquare size={14}/>
+						<span>{openCommentCount}</span>
+					{/if}
+				</button>
 			{/if}
 		</div>
 	{/key}
@@ -272,6 +333,11 @@
 		border-color: color-mix(in srgb, var(--tm-done-icon) 100%, var(--tm-dim-target) 50%);
 		background-color: color-mix(in srgb, var(--tm-done-bg) 100%, var(--tm-dim-target) 50%);
 	}
+	/* The task a dragged task will become a child of when dropped. */
+	.task.nest-target {
+		outline: 3px dashed var(--tm-icon-active);
+		outline-offset: 6px;
+	}
 	.task.blocker-highlight {
 		--tm-blocker-stripe: color-mix(in srgb, var(--tm-blocker-border) 10%, transparent);
 		border-color: var(--tm-blocker-border);
@@ -283,6 +349,32 @@
 			var(--tm-blocker-stripe) 20px,
 			var(--tm-blocker-stripe) 22px
 		);
+	}
+	.comment-badge {
+		position: absolute;
+		top: -12px;
+		z-index: 1;
+		display: inline-flex;
+		align-items: center;
+		gap: 3px;
+		height: 24px;
+		min-width: 32px;
+		padding: 0 8px;
+		border-radius: 12px;
+		border: 1px solid var(--tm-connection);
+		background: var(--tm-canvas-bg);
+		color: var(--tm-text);
+		font-size: 12px;
+		font-weight: 600;
+		box-shadow: none;
+		cursor: pointer;
+		pointer-events: auto;
+	}
+	.comment-badge:hover {
+		border-color: var(--tm-blocker-border);
+	}
+	.comment-badge.all-resolved {
+		opacity: 0.55;
 	}
 	.icon-container {
 		width: 36px;

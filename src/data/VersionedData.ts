@@ -2,6 +2,7 @@
 import {
 	type BlockerPair,
 	type LayoutChoice,
+	type LineStyle,
 	StatusCode,
 	type TaskId,
 	type Vector2,
@@ -18,7 +19,9 @@ import {
 	RemoveBlockerPairAction,
 	ChangeParentAction,
 	SetTaskNameAction,
+	PasteBranchesAction,
 } from "./Action";
+import type { ClipNode } from "./taskClipboard";
 
 export class VersionedData {
 	private data: ProjectData;
@@ -123,11 +126,23 @@ export class VersionedData {
 		}
 	};
 
-	public changeParent = (taskId: TaskId, newParentId: TaskId) => {
+	/** Without insertPriority the task becomes the last child. */
+	public changeParent = (
+		taskId: TaskId,
+		newParentId: TaskId,
+		insertPriority?: number,
+	) => {
 		this.history.execute(
-			new ChangeParentAction(taskId, newParentId),
+			new ChangeParentAction(taskId, newParentId, insertPriority),
 			this.data,
 		);
+	};
+
+	/** Pastes branches as the last children of parentId. Returns the first new task's id. */
+	public pasteBranches = (parentId: TaskId, nodes: ClipNode[]): TaskId => {
+		const action = new PasteBranchesAction(parentId, nodes);
+		this.history.execute(action, this.data);
+		return action.firstId!;
 	};
 
 	public setTaskSizeOverride = (taskId: TaskId, size: Vector2) => {
@@ -172,6 +187,36 @@ export class VersionedData {
 
 	public setCompact = (compact: boolean) => {
 		this.data.setCompact(compact);
+	};
+
+	public getLineStyle = (): LineStyle => {
+		return this.data.getLineStyle();
+	};
+
+	public setLineStyle = (lineStyle: LineStyle) => {
+		this.data.setLineStyle(lineStyle);
+	};
+
+	// Comments sit outside undo history, like task sizes: undoing a task edit
+	// should not remove a comment someone wrote in the meantime.
+	public getComments = (taskId: TaskId) => {
+		return this.data.getComments(taskId);
+	};
+
+	public addComment = (taskId: TaskId, author: string, text: string) => {
+		return this.data.addComment(taskId, author, text);
+	};
+
+	public editComment = (id: string, text: string) => {
+		this.data.editComment(id, text);
+	};
+
+	public setCommentResolved = (id: string, resolved: boolean) => {
+		this.data.setCommentResolved(id, resolved);
+	};
+
+	public deleteComment = (id: string) => {
+		this.data.deleteComment(id);
 	};
 
 	public getTasks = (includeDeleted = false) => {

@@ -5,10 +5,12 @@ import {
 	isThemeChoice,
 	type TaskmapSettings,
 } from "./TaskmapSettings";
+import { isLayoutChoice } from "./types";
 import { TaskmapSettingTab } from "./TaskmapSettingTab";
 import { FileWatcherWithCache } from "./FileWatcherWithCache";
 import { LOGO_CONTENT, LOGO_NAME } from "./Constants";
-import { DEFAULT_DATA } from "./SaveManager";
+import { newMapData } from "./SaveManager";
+import type { ClipNode } from "./data/taskClipboard";
 import "./theme.css";
 
 export const FILE_EXTENSION = "taskmap";
@@ -16,6 +18,8 @@ const MAX_NAME_SUFFIX = 10;
 
 export default class TaskmapPlugin extends Plugin {
 	declare settings: TaskmapSettings;
+	/** Branches copied or cut from any open map, with the outline written to the system clipboard. */
+	taskClipboard: { nodes: ClipNode[]; text: string } | null = null;
 	private readonly filewatcher = new FileWatcherWithCache();
 
 	async onload() {
@@ -67,7 +71,10 @@ export default class TaskmapPlugin extends Plugin {
 			);
 			return null;
 		}
-		const file = await this.app.vault.create(path, DEFAULT_DATA);
+		const file = await this.app.vault.create(
+			path,
+			newMapData(this.settings.defaultLayout),
+		);
 
 		const leaf = this.app.workspace.getLeaf("tab");
 
@@ -107,6 +114,9 @@ export default class TaskmapPlugin extends Plugin {
 		) as TaskmapSettings;
 		if (!isThemeChoice(this.settings.theme)) {
 			this.settings.theme = DEFAULT_SETTINGS.theme;
+		}
+		if (!isLayoutChoice(this.settings.defaultLayout)) {
+			this.settings.defaultLayout = DEFAULT_SETTINGS.defaultLayout;
 		}
 	}
 

@@ -13,6 +13,8 @@ export const GRID_PLACEMENTS: Record<LayoutChoice, GridPlacement> = {
 		row: (i - 1) % 2,
 		column: Math.floor((i - 1) / 2),
 	}),
+	// Laid out like a tree with the axes swapped, so siblings form one line.
+	[LayoutChoice.TopDown]: (i) => ({ row: i - 1, column: 0 }),
 };
 
 /** Top row is even priorities, bottom row is odd priorities. */

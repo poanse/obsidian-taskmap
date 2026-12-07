@@ -1,11 +1,12 @@
 ﻿<script lang="ts">
-	import { StatusCode } from "../types";
+	import { isVerticalLayout, StatusCode } from "../types";
 	import { Context } from "../Context.svelte.js";
 
 	const { taskId, context }: { taskId: number, context: Context } = $props();
 
 	let taskData = $derived(context.versionedData.getTask(taskId));
 	let entered = $state(false);
+	let vertical = $derived(isVerticalLayout(context.versionedData.getLayout()));
 
 	function addButtonPressed(event: PointerEvent) {
 		console.debug('addButtonPressed');
@@ -17,10 +18,11 @@
 
 <div
 	class="hover-container-add-task-button"
+	class:vertical
 	role="group"
 	onpointerenter={() => entered = true}
 	onpointerleave={() => entered = false}
-	style="left: {context.getTaskSize(taskId).x - 50/2}px;"
+	style={vertical ? "" : `left: ${context.getTaskSize(taskId).x - 50/2}px;`}
 >
 	{#if entered}
 		<svg
@@ -48,6 +50,13 @@
 		height: 50px;
 		top: 50%;
 		transform: translateY(-50%);
+
+		/* Top down: centred on the bottom edge, where children grow from. */
+		&.vertical {
+			left: 50%;
+			top: 100%;
+			transform: translate(-50%, -50%);
+		}
 
 		/* Centering logic for the SVG */
 		display: flex;

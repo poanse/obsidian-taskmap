@@ -3,13 +3,24 @@
 	import {SettingsIconCode} from "../types";
 	import {getTooltipTextSettings, tooltip} from "../Tooltip";
 	import {canZoomInDirection, isDefaultZoomScale} from "../viewportInput";
-	import {CircleQuestionMark, Minus, Plus, Redo2, RotateCw, Settings, Undo2} from 'lucide-svelte';
+	import {CircleQuestionMark, CornerDownRight, Minus, Network, Plus, Redo2, RotateCw, Settings, Spline, Split, Undo2} from 'lucide-svelte';
+	import {LayoutChoice, LineStyle} from "../types";
+	import {layoutButtonTooltip, lineStyleButtonTooltip} from "../layoutOptions";
 	import { ProjectSettingsModal } from "src/ProjectSettingsModal.js";
 	import { ShortcutsModal } from "src/ShortcutsModal.js";
 
 	let { iconCode,	context }: { iconCode: SettingsIconCode, context: Context } = $props();
 
 	let isPressedDown = $state(false);
+	let layout = $derived(context.versionedData.getLayout());
+	let lineStyle = $derived(context.versionedData.getLineStyle());
+	let tooltipText = $derived(
+		iconCode === SettingsIconCode.LAYOUT
+			? layoutButtonTooltip(layout)
+			: iconCode === SettingsIconCode.LINE_STYLE
+				? lineStyleButtonTooltip(lineStyle)
+				: getTooltipTextSettings(iconCode)
+	);
 	
 	function onpointerdown(event: MouseEvent) {
 		isPressedDown = true;
@@ -58,6 +69,10 @@
 			context.resetZoom();
 		} else if (iconCode == SettingsIconCode.SHORTCUTS) {
 			new ShortcutsModal(context).open();
+		} else if (iconCode == SettingsIconCode.LAYOUT) {
+			context.cycleLayout();
+		} else if (iconCode == SettingsIconCode.LINE_STYLE) {
+			context.toggleLineStyle();
 		}
 	}
 
@@ -67,7 +82,7 @@
 </script>
 
 <div class="button"
-	 use:tooltip={getTooltipTextSettings(iconCode)}
+	 use:tooltip={tooltipText}
 	 class:disabled={isButtonDisabled}
 	 class:no-pan={true}
 	 class:is-pressed-down={isPressedDown}
@@ -94,6 +109,22 @@
 		<Plus class={classString}/>
 	{:else if iconCode === SettingsIconCode.SHORTCUTS}
 		<CircleQuestionMark class={classString}/>
+	{:else if iconCode === SettingsIconCode.LAYOUT}
+		<!-- The icon shows the current layout: a hierarchy growing right, down, or splitting both ways. -->
+		{#if layout === LayoutChoice.TopDown}
+			<Network class={classString}/>
+		{:else if layout === LayoutChoice.DoubleRow}
+			<Split class={classString} style="transform: rotate(90deg);"/>
+		{:else}
+			<Network class={classString} style="transform: rotate(-90deg);"/>
+		{/if}
+	{:else if iconCode === SettingsIconCode.LINE_STYLE}
+		<!-- The icon shows the current line style. -->
+		{#if lineStyle === LineStyle.RightAngle}
+			<CornerDownRight class={classString}/>
+		{:else}
+			<Spline class={classString}/>
+		{/if}
 	{/if}
 </div>
 

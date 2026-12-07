@@ -20,7 +20,13 @@ void test("shortcuts use Cmd on macOS and Ctrl elsewhere", () => {
 	]);
 });
 
-void test("removing a task is Delete, or Fn+Delete on macOS", () => {
-	assert.deepEqual(combos(false, "Remove selected task"), [["Delete"]]);
-	assert.deepEqual(combos(true, "Remove selected task"), [["Fn", "Delete"]]);
+void test("removing a task is Cmd+Delete or Fn+Delete on macOS, Delete or Ctrl+Backspace elsewhere", () => {
+	assert.deepEqual(combos(false, "Remove selected task"), [
+		["Delete"],
+		["Ctrl", "Backspace"],
+	]);
+	assert.deepEqual(combos(true, "Remove selected task"), [
+		["Cmd", "Delete"],
+		["Fn", "Delete"],
+	]);
 });

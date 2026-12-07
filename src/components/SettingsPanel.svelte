@@ -28,6 +28,10 @@
 			<SettingsButton iconCode={SettingsIconCode.ZOOM_RESET} {context}/>
 			<SettingsButton iconCode={SettingsIconCode.ZOOM_OUT} {context}/>
 		</div>
+		<div class="view-container">
+			<SettingsButton iconCode={SettingsIconCode.LAYOUT} {context}/>
+			<SettingsButton iconCode={SettingsIconCode.LINE_STYLE} {context}/>
+		</div>
 		<SettingsButton iconCode={SettingsIconCode.SHORTCUTS} {context}/>
 	</div>
 {/if}
@@ -56,7 +60,8 @@
 		/*transform: translate(-50%, -50%);*/
 	}
 	.undo-redo-container,
-	.zoom-container {
+	.zoom-container,
+	.view-container {
 		display: flex;
 		flex-direction: row;
 		justify-content: center;

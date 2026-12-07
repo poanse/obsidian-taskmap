@@ -1,6 +1,7 @@
 import TaskmapPlugin from "./main";
 import {
 	type BlockerPair,
+	isVerticalLayout,
 	LayoutChoice,
 	MouseDown,
 	StatusCode,
@@ -19,6 +20,8 @@ import { TASKMAP_VIEW_TYPE, TaskmapView } from "./TaskmapView";
 import {
 	type NodePositionsCalculator,
 	NoTaskId,
+	ParentToChildHorizontalGap,
+	ParentToChildVerticalGap,
 	RootTaskId,
 	V2,
 } from "./NodePositionsCalculator";
@@ -32,8 +35,22 @@ import {
 import { HistoryManager } from "./data/HistoryManager.svelte";
 import type { ProjectData } from "./data/ProjectData.svelte.js";
 import { VersionedData } from "./data/VersionedData";
-import { innerHeight } from "svelte/reactivity/window";
+import { innerHeight, innerWidth } from "svelte/reactivity/window";
 import { TASK_SIZE } from "./Constants";
+import {
+	insertPriority,
+	nestTarget,
+	type NestCandidate,
+	placeInLine,
+} from "./dragOrder";
+import {
+	countNodes,
+	outlineText,
+	parseOutline,
+	snapshotBranch,
+} from "./data/taskClipboard";
+import { CommentsModal } from "./CommentsModal";
+import { nextLayout, otherLineStyle } from "./layoutOptions";
 
 const DEFAULT_TOOLBAR_STATUS = StatusCode.DRAFT;
 
@@ -45,6 +62,8 @@ export class Context {
 	pressedButtonCode = $state(-1);
 	editingTaskId = $state(NoTaskId);
 	draggedTaskId = $state(NoTaskId);
+	/** Task the dragged task becomes a child of if dropped now. */
+	nestTargetId = $state(NoTaskId);
 	selectedTaskId = $state(NoTaskId);
 	focusedTaskId = $state(RootTaskId);
 	chosenBlockerId = $state(NoTaskId);
@@ -195,7 +214,7 @@ export class Context {
 		const parentId = this.versionedData.getTask(taskId).parentId;
 		if (
 			parentId !== RootTaskId ||
-			this.versionedData.getLayout() === LayoutChoice.Tree
+			this.versionedData.getLayout() !== LayoutChoice.DoubleRow
 		) {
 			return null;
 		}
@@ -213,13 +232,111 @@ export class Context {
 	}
 
 	public finishTaskDragging = (e: PointerEvent, updatePositions = false) => {
+		const nested = this.dropIntoNestTarget();
 		this.dragSlots = null;
 		this.draggedTaskId = NoTaskId;
 		this.taskDraggingManager.onPointerUp();
-		if (updatePositions) {
+		if (updatePositions || nested) {
 			this.updateTaskPositions();
 		}
 	};
+
+	/** Drops the dragged task under the highlighted task. Returns whether it moved. */
+	private dropIntoNestTarget(): boolean {
+		const targetId = this.nestTargetId;
+		this.nestTargetId = NoTaskId;
+		const draggedId = this.draggedTaskId;
+		if (
+			targetId === NoTaskId ||
+			draggedId === NoTaskId ||
+			!this.taskDraggingManager.isDragging
+		) {
+			return false;
+		}
+		const tween = this.taskPositions.get(draggedId);
+		if (tween === undefined) {
+			return false;
+		}
+		const dragged = {
+			position: tween.target,
+			size: this.getTaskSize(draggedId),
+		};
+		const siblings = this.versionedData
+			.getChildren(targetId)
+			.filter((id) => id !== draggedId && this.positions.has(id))
+			.map((id) => ({
+				position: this.positions.get(id)!,
+				size: this.getTaskSize(id),
+				priority: this.versionedData.getTask(id).priority,
+			}));
+		// A double-row root places children on a grid, so position alone can't pick a slot.
+		const gridParent =
+			targetId === RootTaskId &&
+			this.versionedData.getLayout() === LayoutChoice.DoubleRow;
+		this.versionedData.changeParent(
+			draggedId,
+			targetId,
+			gridParent
+				? undefined
+				: insertPriority(dragged, siblings, this.isVertical()),
+		);
+		this.save();
+		return true;
+	}
+
+	/** Clears the nest highlight without moving anything, e.g. on Escape. */
+	public cancelNesting() {
+		this.nestTargetId = NoTaskId;
+	}
+
+	private isVertical() {
+		return isVerticalLayout(this.versionedData.getLayout());
+	}
+
+	/**
+	 * Any visible task except the dragged branch and its current parent. Under
+	 * the current parent, the drag reorders siblings instead.
+	 */
+	private findNestTarget(): TaskId {
+		const draggedId = this.draggedTaskId;
+		const tween = this.taskPositions.get(draggedId);
+		if (!this.taskDraggingManager.isDragging || tween === undefined) {
+			return NoTaskId;
+		}
+		const excluded: TaskId[] = [
+			draggedId,
+			...this.versionedData.getDescendantIds(draggedId),
+			this.versionedData.getTask(draggedId).parentId,
+		];
+		const box = (id: TaskId) => ({
+			position: this.positions.get(id)!,
+			size: this.getTaskSize(id),
+		});
+		const visible = (id: TaskId) =>
+			id !== NoTaskId &&
+			this.positions.has(id) &&
+			!this.versionedData.isBranchHidden(id);
+		const candidates: NestCandidate[] = [...this.positions.keys()]
+			.filter((id) => visible(id) && !excluded.includes(id))
+			.map((id) => ({
+				id,
+				...box(id),
+				children: this.versionedData
+					.getChildren(id)
+					.filter((child) => child !== draggedId && visible(child))
+					.map(box),
+			}));
+		const vertical = this.isVertical();
+		return (
+			nestTarget(
+				{ position: tween.target, size: this.getTaskSize(draggedId) },
+				candidates,
+				vertical,
+				vertical ? ParentToChildVerticalGap : ParentToChildHorizontalGap,
+				this.nestTargetId,
+			) ?? NoTaskId
+		);
+	}
 
 	public setScale(scale: number) {
 		this.scale = scale;
@@ -333,6 +450,19 @@ export class Context {
 		this.save();
 	}
 
+	/** Switches to the next layout and saves it to the map file. */
+	public cycleLayout() {
+		this.setLayout(nextLayout(this.versionedData.getLayout()));
+	}
+
+	/** Swaps right-angle and curved links and saves the choice to the map file. */
+	public toggleLineStyle() {
+		this.versionedData.setLineStyle(
+			otherLineStyle(this.versionedData.getLineStyle()),
+		);
+		this.save();
+	}
+
 	public hasTaskHeightOverride(taskId: TaskId) {
 		return this.versionedData.hasTaskSizeOverride(taskId);
 	}
@@ -356,8 +486,8 @@ export class Context {
 
 	public updateTaskPositions(draggingOnly = false) {
 		if (!draggingOnly) {
-			this.nodePositionsCalculator.Layout =
-				this.versionedData.getLayout();
+			const layout = this.versionedData.getLayout();
+			this.nodePositionsCalculator.Layout = layout;
 			this.nodePositionsCalculator.Compact =
 				this.versionedData.getCompact();
 			this.nodePositionsCalculator.FocusedTaskId = this.focusedTaskId;
@@ -366,10 +496,7 @@ export class Context {
 					this.versionedData
 						.getTasks()
 						.filter((t) => !this.isTaskHidden(t.taskId)),
-					{
-						x: 0,
-						y: (innerHeight.current ?? 0) / 2 - TASK_SIZE.height,
-					},
+					this.rootPosition(layout),
 					this.versionedData.getTaskSizeOverrides(),
 				);
 
@@ -428,6 +555,11 @@ export class Context {
 						void tween.set(V2.add(position, draggingDelta));
 					}
 				});
+			// While a nest target is highlighted, siblings hold still.
+			this.nestTargetId = this.findNestTarget();
+			if (this.nestTargetId !== NoTaskId) {
+				return;
+			}
 			const updated = this.updateDraggedTaskPriority();
 			if (updated) {
 				this.updateTaskPositions();
@@ -452,18 +584,37 @@ export class Context {
 		return false;
 	}
 
-	/** Place among the siblings ordered top to bottom. */
+	/** The root sits mid-left in a rightward layout and top-centre in top down. */
+	private rootPosition(layout: LayoutChoice): Vector2 {
+		if (isVerticalLayout(layout)) {
+			return {
+				x: (innerWidth.current ?? 0) / 2 - TASK_SIZE.width / 2,
+				y: TASK_SIZE.height,
+			};
+		}
+		return {
+			x: 0,
+			y: (innerHeight.current ?? 0) / 2 - TASK_SIZE.height,
+		};
+	}
+
+	/** Place among the siblings in reading order. */
 	private draggedTaskPriorityInColumn() {
 		const draggedParentId = this.versionedData.getTask(
 			this.draggedTaskId,
 		).parentId;
-		const targetY = (taskId: TaskId) =>
-			this.taskPositions.get(taskId)!.target.y;
-		return this.versionedData
+		const siblings = this.versionedData
 			.getChildren(draggedParentId)
 			.filter((taskId) => this.taskPositions.has(taskId))
-			.sort((left, right) => targetY(left) - targetY(right))
-			.findIndex((t) => t == this.draggedTaskId);
+			.map((id) => ({
+				id,
+				position: this.taskPositions.get(id)!.target,
+			}));
+		return placeInLine(
+			siblings,
+			this.draggedTaskId,
+			isVerticalLayout(this.versionedData.getLayout()),
+		);
 	}
 
 	/** Priority of the drag-start slot nearest to the dragged task's centre. */
@@ -483,6 +634,74 @@ export class Context {
 
 	public isSelected(taskId: number) {
 		return this.selectedTaskId == taskId;
+	}
+
+	public openComments(taskId: TaskId) {
+		new CommentsModal(this, taskId).open();
+	}
+
+	/**
+	 * Copies a task and its subtasks, and writes them to the system clipboard
+	 * as a Markdown outline. Cut also removes the branch (undoable).
+	 */
+	public copyTask(taskId: TaskId, cut = false) {
+		if (cut && taskId === RootTaskId) {
+			new Notice("The root task can't be cut. Copy it instead.");
+			return;
+		}
+		const nodes = [
+			snapshotBranch(
+				this.versionedData.getTask,
+				(id) => this.versionedData.getChildren(id),
+				taskId,
+			),
+		];
+		const text = outlineText(nodes);
+		this.plugin.taskClipboard = { nodes, text };
+		void navigator.clipboard?.writeText(text).catch(() => {});
+		const count = countNodes(nodes);
+		const tasks = count === 1 ? "1 task" : `${count} tasks`;
+		if (cut) {
+			this.removeTaskBranch(taskId);
+		}
+		new Notice(`${cut ? "Cut" : "Copied"} ${tasks}`);
+	}
+
+	/**
+	 * Pastes as the last subtasks of parentId. Text copied elsewhere since the
+	 * last copy in a map is pasted as an outline, one task per line.
+	 */
+	public async pasteInto(parentId: TaskId) {
+		let nodes = this.plugin.taskClipboard?.nodes ?? [];
+		let systemText = "";
+		try {
+			systemText = (await navigator.clipboard?.readText()) ?? "";
+		} catch {
+			// Clipboard access can be refused; fall back to the last copy in a map.
+		}
+		if (
+			systemText.trim() !== "" &&
+			systemText !== this.plugin.taskClipboard?.text
+		) {
+			nodes = parseOutline(systemText);
+		}
+		if (nodes.length === 0) {
+			return;
+		}
+		const firstId = this.versionedData.pasteBranches(parentId, nodes);
+		this.updateTaskPositions();
+		this.save();
+		this.setSelectedTaskId(firstId);
+	}
+
+	/** Switches the map's layout and saves it to the map file. */
+	public setLayout(layout: LayoutChoice) {
+		if (this.versionedData.getLayout() === layout) {
+			return;
+		}
+		this.versionedData.setLayout(layout);
+		this.updateTaskPositions();
+		this.save();
 	}
 
 	public setSelectedTaskId(taskId: number) {

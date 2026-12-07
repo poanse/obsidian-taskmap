@@ -1,5 +1,6 @@
 ﻿// Assumed types and constants based on usage
 import {
+	isVerticalLayout,
 	LayoutChoice,
 	type TaskData,
 	type TaskId,
@@ -40,6 +41,12 @@ export const V2 = {
 export const ParentToChildHorizontalGap = 120;
 // Horizontal gap between neighbouring columns of a children grid
 export const GridColumnGap = 120;
+/** Top down: vertical gap from a parent's row to its children's row. */
+export const ParentToChildVerticalGap = 80;
+/** Top down: horizontal gap between neighbouring siblings. */
+export const TopDownSiblingGap = 40;
+/** Top down: added between subtasks of different siblings, so subtrees read apart. */
+export const TopDownSiblingParentsGap = 20;
 
 type Node = {
 	id: TaskId;
@@ -107,6 +114,73 @@ export class NodePositionsCalculator {
 	private CalculatePositionsInRootFrame(
 		tasks: TaskData[],
 		sizes: Map<TaskId, Vector2> | undefined = undefined,
+	): Map<TaskId, Vector2> {
+		if (!isVerticalLayout(this.Layout)) {
+			return this.CalculateRightwardPositions(tasks, sizes);
+		}
+		// Top down is the tree layout with the axes swapped. It runs on swapped
+		// sizes, and the result is swapped back.
+		const swapped = this.CalculateRightwardPositions(
+			tasks,
+			this.TopDownSwappedSizes(tasks, sizes),
+		);
+		const positions = new Map<TaskId, Vector2>();
+		for (const [id, pos] of swapped) {
+			positions.set(id, { x: pos.y, y: pos.x });
+		}
+		this.RootFramePositions = positions;
+		return positions;
+	}
+
+	/**
+	 * Sizes with the axes swapped. Every task at one depth takes the height of
+	 * the tallest task there, so each depth is one row. Compact packing
+	 * compares subtrees depth by depth, which needs each depth to share a band.
+	 */
+	private TopDownSwappedSizes(
+		tasks: TaskData[],
+		sizes: Map<TaskId, Vector2> | undefined,
+	): Map<TaskId, Vector2> {
+		const sizeOf = (id: TaskId) => sizes?.get(id) ?? this.DefaultNodeSize;
+		const rowHeights = new Map<number, number>();
+		for (const t of tasks) {
+			rowHeights.set(
+				t.depth,
+				Math.max(rowHeights.get(t.depth) ?? 0, sizeOf(t.taskId).y),
+			);
+		}
+		return new Map(
+			tasks.map((t) => [
+				t.taskId,
+				{ x: rowHeights.get(t.depth)!, y: sizeOf(t.taskId).x },
+			]),
+		);
+	}
+
+	/** Gap from a parent to its children along the depth axis. */
+	private get DepthGap(): number {
+		return isVerticalLayout(this.Layout)
+			? ParentToChildVerticalGap
+			: ParentToChildHorizontalGap;
+	}
+
+	/** Gap between siblings across the depth axis. */
+	private get SiblingGap(): number {
+		return isVerticalLayout(this.Layout)
+			? TopDownSiblingGap
+			: this.SiblingVerticalGap;
+	}
+
+	private get SiblingParentsGap(): number {
+		return isVerticalLayout(this.Layout)
+			? TopDownSiblingParentsGap
+			: this.SiblingParentsVerticalGap;
+	}
+
+	/** Positions with depth growing to the right. */
+	private CalculateRightwardPositions(
+		tasks: TaskData[],
+		sizes: Map<TaskId, Vector2> | undefined,
 	): Map<TaskId, Vector2> {
 		this.priorityById = new Map(tasks.map((t) => [t.taskId, t.priority]));
 		const parentFramePositions = this.CalculatePositionsInParentFrame(
@@ -412,7 +486,7 @@ export class NodePositionsCalculator {
 				);
 				grids.set(id, grid);
 				node.subtreeSize = {
-					x: node.size.x + ParentToChildHorizontalGap + grid.size.x,
+					x: node.size.x + this.DepthGap + grid.size.x,
 					y: Math.max(grid.size.y, node.size.y),
 				};
 				const nodeTop = (node.subtreeSize.y - node.size.y) / 2;
@@ -449,8 +523,8 @@ export class NodePositionsCalculator {
 				hasChildren: (childrenIdsByParentId.get(id)?.length ?? 0) > 0,
 			})),
 			{
-				row: this.SiblingVerticalGap,
-				parentsRow: this.SiblingParentsVerticalGap,
+				row: this.SiblingGap,
+				parentsRow: this.SiblingParentsGap,
 				column: GridColumnGap,
 			},
 			this.Compact,
@@ -508,10 +582,7 @@ export class NodePositionsCalculator {
 			const gridTop = this.GridTop(parentNodeSize, grid);
 			children.forEach((childId, idx) => {
 				nodes.get(childId)!.siblingShift = {
-					x:
-						parentNodeSize.x +
-						ParentToChildHorizontalGap +
-						grid.offsets[idx].x,
+					x: parentNodeSize.x + this.DepthGap + grid.offsets[idx].x,
 					y: gridTop + grid.offsets[idx].y,
 				};
 			});
