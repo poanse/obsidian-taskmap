@@ -9,7 +9,7 @@ import {
 import type TaskmapPlugin from "./main";
 import { FolderSuggest } from "./helpers/FolderSuggest";
 import { isLayoutChoice } from "./types";
-import { LAYOUT_LABELS } from "./layoutCycle";
+import { LAYOUT_LABELS } from "./layoutOptions";
 import {
 	DEFAULT_SETTINGS,
 	isSettingKey,

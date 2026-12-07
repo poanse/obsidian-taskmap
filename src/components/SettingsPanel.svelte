@@ -3,8 +3,10 @@
 	import type {Context} from "../Context.svelte.js";
 	import {SettingsIconCode} from "../types";
 	import SettingsButton from "./SettingsButton.svelte";
+	import ViewOptionsMenu from "./ViewOptionsMenu.svelte";
 	
 	let { context }: { context: Context } = $props();
+	let viewOptionsAnchor = $state<HTMLElement | undefined>(undefined);
 </script>
 
 {#if !context.taskDraggingManager.isDragging}
@@ -28,7 +30,12 @@
 			<SettingsButton iconCode={SettingsIconCode.ZOOM_RESET} {context}/>
 			<SettingsButton iconCode={SettingsIconCode.ZOOM_OUT} {context}/>
 		</div>
-		<SettingsButton iconCode={SettingsIconCode.LAYOUT} {context}/>
+		<div class="view-options-anchor" bind:this={viewOptionsAnchor}>
+			<SettingsButton iconCode={SettingsIconCode.LAYOUT} {context}/>
+			{#if context.viewOptionsOpen}
+				<ViewOptionsMenu {context} anchor={viewOptionsAnchor}/>
+			{/if}
+		</div>
 		<SettingsButton iconCode={SettingsIconCode.SHORTCUTS} {context}/>
 	</div>
 {/if}
@@ -62,5 +69,9 @@
 		flex-direction: row;
 		justify-content: center;
 		align-items: center;
+	}
+	.view-options-anchor {
+		position: relative;
+		display: flex;
 	}
 </style>

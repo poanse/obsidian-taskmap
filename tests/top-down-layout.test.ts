@@ -9,10 +9,7 @@ import {
 	RootTaskId,
 	TopDownSiblingGap,
 } from "../src/NodePositionsCalculator";
-import {
-	ParentChildSigmoidHeight,
-	parentChildCurvePath,
-} from "../src/parentChildCurve";
+import { ElbowRadius, parentChildCurvePath } from "../src/parentChildCurve";
 import { blockerPath, connectionAnchor } from "../src/connectionGeometry";
 import { placeInLine } from "../src/dragOrder";
 import { ProjectData } from "../src/data/ProjectData.svelte";
@@ -197,24 +194,54 @@ void test("tree positions are unchanged by the top-down gaps", () => {
 	);
 });
 
-void test("top-down curve: a normal gap is one sigmoid from the parent's bottom to the child's top", () => {
+void test("top-down link: right angles through a rail half a row gap below the parent", () => {
 	const start = { x: 140, y: 80 };
 	const end = { x: 400, y: 80 + ParentToChildVerticalGap };
-	const midY = (start.y + end.y) / 2;
+	const rail = start.y + ParentToChildVerticalGap / 2;
+	const r = ElbowRadius;
 	assert.equal(
 		parentChildCurvePath(start, end, true),
-		`M 140 80 C 140 ${midY}, 400 ${midY}, 400 ${end.y}`,
+		`M 140 80 L 140 ${rail - r} Q 140 ${rail} ${140 + r} ${rail} L ${400 - r} ${rail} Q 400 ${rail} 400 ${rail + r} L 400 ${end.y}`,
 	);
 });
 
-void test("top-down curve: a longer drop is a vertical line, then a sigmoid beside the child", () => {
-	const start = { x: 140, y: 80 };
-	const end = { x: 400, y: 400 };
-	const sigmoidStart = end.y - ParentChildSigmoidHeight;
-	const midY = (sigmoidStart + end.y) / 2;
+void test("top-down link: a child to the left turns the other way", () => {
+	const path = parentChildCurvePath(
+		{ x: 400, y: 80 },
+		{ x: 100, y: 160 },
+		true,
+	);
 	assert.equal(
-		parentChildCurvePath(start, end, true),
-		`M 140 80 L 140 ${sigmoidStart} C 140 ${midY}, 400 ${midY}, 400 400`,
+		path,
+		"M 400 80 L 400 112 Q 400 120 392 120 L 108 120 Q 100 120 100 128 L 100 160",
+	);
+});
+
+void test("top-down link: siblings of one parent share the rail however deep they sit", () => {
+	const start = { x: 500, y: 80 };
+	const railOf = (end: { x: number; y: number }) =>
+		parentChildCurvePath(start, end, true).split(" ")[6];
+	assert.equal(railOf({ x: 200, y: 160 }), railOf({ x: 800, y: 300 }));
+});
+
+void test("top-down link: a child within 1px of straight below gets a straight line", () => {
+	assert.equal(
+		parentChildCurvePath({ x: 140, y: 80 }, { x: 140.5, y: 160 }, true),
+		"M 140 80 L 140 160",
+	);
+});
+
+void test("top-down link: a small sideways step shrinks the corners so they never overlap", () => {
+	assert.equal(
+		parentChildCurvePath({ x: 100, y: 0 }, { x: 106, y: 80 }, true),
+		"M 100 0 L 100 37 Q 100 40 103 40 L 103 40 Q 106 40 106 43 L 106 80",
+	);
+});
+
+void test("tree and double row keep the S-curve", () => {
+	assert.match(
+		parentChildCurvePath({ x: 280, y: 40 }, { x: 400, y: 80 }),
+		/^M 280 40 C /,
 	);
 });
 

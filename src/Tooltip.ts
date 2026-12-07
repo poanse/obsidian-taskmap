@@ -71,6 +71,8 @@ export function getTooltipTextSettings(code: SettingsIconCode) {
 			return "Zoom in";
 		case SettingsIconCode.SHORTCUTS:
 			return "Keyboard shortcuts";
+		case SettingsIconCode.LAYOUT:
+			return "View options";
 		default:
 			return "placeholder tooltip";
 	}

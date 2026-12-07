@@ -37,7 +37,6 @@ import { innerHeight, innerWidth } from "svelte/reactivity/window";
 import { TASK_SIZE } from "./Constants";
 import { placeInLine } from "./dragOrder";
 import { CommentsModal } from "./CommentsModal";
-import { nextLayout } from "./layoutCycle";
 
 const DEFAULT_TOOLBAR_STATUS = StatusCode.DRAFT;
 
@@ -69,6 +68,8 @@ export class Context {
 	// svg elements are pixelated zooming from scale < 1 to scale > 1, so we force a redraw manually
 	updateOnZoomCounter = $state(0);
 	scale = $state(1);
+	/** Whether the View options menu above the layout button is open. */
+	viewOptionsOpen = $state(false);
 	/** Installed by the open map. One step matches the keyboard zoom step. */
 	zoomByStep: (direction: 1 | -1) => void = () => {};
 	/** Installed by the open map. Returns the scale to 100%. */
@@ -509,9 +510,12 @@ export class Context {
 		new CommentsModal(this, taskId).open();
 	}
 
-	/** Switches to the next layout and saves it to the map file. */
-	public cycleLayout() {
-		this.versionedData.setLayout(nextLayout(this.versionedData.getLayout()));
+	/** Switches the map's layout and saves it to the map file. */
+	public setLayout(layout: LayoutChoice) {
+		if (this.versionedData.getLayout() === layout) {
+			return;
+		}
+		this.versionedData.setLayout(layout);
 		this.updateTaskPositions();
 		this.save();
 	}

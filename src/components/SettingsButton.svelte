@@ -5,7 +5,6 @@
 	import {canZoomInDirection, isDefaultZoomScale} from "../viewportInput";
 	import {CircleQuestionMark, Minus, Network, Plus, Redo2, RotateCw, Settings, Split, Undo2} from 'lucide-svelte';
 	import {LayoutChoice} from "../types";
-	import {layoutButtonTooltip} from "../layoutCycle";
 	import { ProjectSettingsModal } from "src/ProjectSettingsModal.js";
 	import { ShortcutsModal } from "src/ShortcutsModal.js";
 
@@ -13,11 +12,6 @@
 
 	let isPressedDown = $state(false);
 	let layout = $derived(context.versionedData.getLayout());
-	let tooltipText = $derived(
-		iconCode === SettingsIconCode.LAYOUT
-			? layoutButtonTooltip(layout)
-			: getTooltipTextSettings(iconCode)
-	);
 	
 	function onpointerdown(event: MouseEvent) {
 		isPressedDown = true;
@@ -67,7 +61,7 @@
 		} else if (iconCode == SettingsIconCode.SHORTCUTS) {
 			new ShortcutsModal(context).open();
 		} else if (iconCode == SettingsIconCode.LAYOUT) {
-			context.cycleLayout();
+			context.viewOptionsOpen = !context.viewOptionsOpen;
 		}
 	}
 
@@ -77,10 +71,10 @@
 </script>
 
 <div class="button"
-	 use:tooltip={tooltipText}
+	 use:tooltip={getTooltipTextSettings(iconCode)}
 	 class:disabled={isButtonDisabled}
 	 class:no-pan={true}
-	 class:is-pressed-down={isPressedDown}
+	 class:is-pressed-down={isPressedDown || (iconCode === SettingsIconCode.LAYOUT && context.viewOptionsOpen)}
 	 {onpointerdown}
 	 {onpointerup}
 	 onpointerleave={onBlur}

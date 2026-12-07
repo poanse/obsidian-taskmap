@@ -2,7 +2,7 @@ import { Modal, Setting, TFolder } from "obsidian";
 import type { Context } from "./Context.svelte.js";
 import { FolderSuggest } from "./helpers/FolderSuggest";
 import { isLayoutChoice } from "./types";
-import { LAYOUT_LABELS } from "./layoutCycle";
+import { LAYOUT_LABELS } from "./layoutOptions";
 
 export class ProjectSettingsModal extends Modal {
 	constructor(private readonly context: Context) {
