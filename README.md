@@ -27,7 +27,8 @@ Obsidian Sync skips `.taskmap` files by default. To sync them, turn on **Sync al
 - Hover a task and click **+** to add a child. The new task is named `task` and starts as **Ready**.
 - Select a task to open its toolbar. Hover a toolbar button to see its name.
 - Select a task, then click its name to rename it.
-- Drag a task to reorder it among its siblings.
+- Drag a task to reorder it among its siblings, or drop it under another task to make it that task's child.
+- Right-click a task to comment on it, or to copy, cut, or paste tasks.
 - Hover a task and click the eye icon to hide its children.
 
 ## Feature reference
@@ -42,15 +43,30 @@ Select a task, then click its name. Click somewhere else to apply the name. This
 
 Long names wrap, and the box grows with the text. The tree lays itself out again to fit.
 
-### Reorder tasks
+### Reorder and nest tasks
 
-Drag a task up or down to change its place among the other tasks under the same parent. The task stays under that parent, and its children move with it. The root can't be dragged.
+Drag a task along its row of siblings (up or down, or left and right in the **Top down** layout) to change its place among the other tasks under the same parent. As you drag, the other tasks shift to make room. Release the mouse button to leave the task in its new place. Its children move with it. The root can't be dragged.
 
-As you drag, the other tasks shift to make room. Release the mouse button to leave the task in its new place.
+To make a task the child of another task, drag it until it is fully past that task's far edge: right of it, or below it in **Top down**. The other task gets a dashed outline. Release to drop the dragged task under it, where you let go among any existing children. You can drop anywhere along the other task's row of children. Dragging along your own row of siblings never nests a task.
 
 ### Hide tasks
 
 Hover a task and click the eye icon to collapse its descendants. Hidden tasks stay in the file; click the eye icon again to show them.
+
+### Comments
+
+Right-click a task and choose **Comment** to open its comment thread. Type a comment and click **Comment**, or press **Ctrl/Cmd+Enter**. A task with comments shows a small speech-bubble pill with the number of open comments; click it to open the thread. In the thread you can edit, resolve, reopen, and delete comments. Set the name shown on your comments in [plugin settings](#plugin-settings).
+
+Comments are saved in the `.taskmap` file, so anyone or anything that edits the file can add to a thread. See [Files](#files).
+
+### Copy, cut, and paste
+
+Select a task, then press **Ctrl/Cmd+C** to copy it and its subtasks, or **Ctrl/Cmd+X** to cut them. Select another task and press **Ctrl/Cmd+V** to paste them as its last subtasks. With nothing selected, they're pasted under the root. These are also in a task's right-click menu as **Copy**, **Cut**, and **Paste as subtask**.
+
+- A copy keeps each task's name, status, linked note, and hidden children. You can paste into another map.
+- A copy is also placed on the system clipboard as a Markdown list, so you can paste the outline into a note.
+- Text copied from somewhere else pastes as tasks, one per line. Indented lines become subtasks, and checkboxes set the status: `[x]` is **Done** and `[/]` is **In progress**.
+- The root can be copied but not cut.
 
 ### Pan and zoom
 
@@ -86,9 +102,11 @@ Select a task, click **Remove** in its toolbar, then choose:
 - **Remove single task** removes only the selected task. Its children move up and take its place under its parent.
 - **Remove task branch** removes the selected task and all its descendants.
 
+You can also press **Delete**, or **Cmd+Delete** on macOS, to remove the selected task as with **Remove single task**.
+
 #### Move a task to another parent
 
-Select a task, click **Reparent**, then click the new parent on the map. The task moves with all its children and becomes the last child of the new parent. The new parent can't be the task itself, its current parent, or one of its descendants. Click an empty area to cancel.
+Select a task, click **Reparent**, then click the new parent on the map. The task moves with all its children and becomes the last child of the new parent. The new parent can't be the task itself, its current parent, or one of its descendants. Click an empty area to cancel. You can also [drag a task under its new parent](#reorder-and-nest-tasks).
 
 #### Blockers
 
@@ -128,7 +146,7 @@ A parent's **Status** menu offers only **Draft** and its calculated status. A ta
 
 ### Settings panel
 
-The settings panel sits in the bottom-left corner of the map. From left to right, it has **Settings**; **Undo** and **Redo**; **Zoom in**, **Reset zoom**, and **Zoom out**; and **Keyboard shortcuts**. Hover a button to see its name.
+The settings panel sits in the bottom-left corner of the map. From left to right, it has **Settings**; **Undo** and **Redo**; **Zoom in**, **Reset zoom**, and **Zoom out**; **Layout** and **Line style**; and **Keyboard shortcuts**. Hover a button to see its name.
 
 #### Project settings
 
@@ -138,6 +156,7 @@ Click **Settings** to open the current map's settings:
 - **Layout**:
   - **Tree** (default): the root's children sit in one column to the right of the root.
   - **Double row**: the root's children alternate between a row above the root and a row below it. Use it when the root has many children and one column gets too tall.
+  - **Top down**: the root sits at the top and the tree grows downwards, with siblings side by side, like a flowchart. Use it when the tree is wide rather than deep.
 - **Compact layout** (on by default): reduces empty space between tasks.
 
 #### Undo and redo
@@ -149,6 +168,13 @@ Click **Undo** or **Redo**. Undo history is cleared when you close the file.
 - **Zoom in** zooms in by one step. **Zoom sensitivity (keyboard)** in [plugin settings](#plugin-settings) sets the step size.
 - **Reset zoom** returns the map to 100%.
 - **Zoom out** zooms out by one step.
+
+#### Layout and line style
+
+- **Layout** switches the map to the next layout: **Tree**, then **Top down**, then **Double row**. Its icon shows the current layout. The change is saved to the map straight away.
+- **Line style** switches parent–child lines between **Right-angle** and **Curved**. A map that hasn't chosen a style uses right angles in **Top down** and curves in the other layouts.
+
+Hover either button to see the current setting and what a click switches to.
 
 #### Keyboard shortcuts
 
@@ -162,10 +188,22 @@ Plugin settings are in **Settings → Taskmap**:
 - Zoom sensitivity, set separately for mouse, touchpad, and keyboard. Keyboard sensitivity also applies to the zoom buttons
 - **Reverse two-finger pan** (on by default): moves the map opposite to your fingers when you swipe on a touchpad
 - Default folder for linked notes. A map's [project settings](#project-settings) can override it.
+- **Default layout**: the layout of new maps. Each map can change it in its [project settings](#project-settings) or with the **Layout** button.
+- **Comment author**: the name shown on comments you add. If blank, comments are signed **Me**.
 
 ## Files
 
 A `.taskmap` file is JSON stored in the vault. Rename or move it in the file explorer; an open map follows the file.
+
+Comments are stored in an optional top-level `comments` list, so they can be read and written by hand or by a script:
+
+```json
+"comments": [
+  { "id": "c1", "taskId": 4, "author": "Max", "text": "Is this the right lens?", "createdAt": "2026-12-07T02:30:00.000Z", "resolved": false }
+]
+```
+
+Only `taskId` and `text` are required. A comment without an `id`, or with a repeated one, is given the next free id when the file is opened. `lineStyle` (optional, `right-angle` or `curved`) stores the map's line style.
 
 Obsidian Sync skips `.taskmap` files unless **Sync all other types** is turned on in **Settings → Sync**.
 
