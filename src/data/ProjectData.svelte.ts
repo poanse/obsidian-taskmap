@@ -49,9 +49,10 @@ export class ProjectData {
 		this.tasks = $state(obj.tasks);
 		this.blockerPairs = $state(obj.blockerPairs ?? []);
 		this.folderPath = obj.folderPath;
-		this.layout = isLayoutChoice(obj.layout)
-			? obj.layout
-			: LayoutChoice.Tree;
+		// Reactive, so curves and buttons follow a layout switch at once.
+		this.layout = $state(
+			isLayoutChoice(obj.layout) ? obj.layout : LayoutChoice.Tree,
+		);
 		this.compact = obj.compact ?? true;
 		this.comments = $state(obj.comments ?? []);
 		this.curTaskId = obj.curTaskId;

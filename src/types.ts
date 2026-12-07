@@ -25,6 +25,7 @@ export enum SettingsIconCode {
 	ZOOM_RESET,
 	ZOOM_IN,
 	SHORTCUTS,
+	LAYOUT,
 }
 
 export enum StatusCode {

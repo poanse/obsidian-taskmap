@@ -1,13 +1,8 @@
 import { Modal, Setting, TFolder } from "obsidian";
 import type { Context } from "./Context.svelte.js";
 import { FolderSuggest } from "./helpers/FolderSuggest";
-import { isLayoutChoice, LayoutChoice } from "./types";
-
-const LAYOUT_OPTIONS: Record<LayoutChoice, string> = {
-	[LayoutChoice.Tree]: "Tree",
-	[LayoutChoice.DoubleRow]: "Double row",
-	[LayoutChoice.TopDown]: "Top down",
-};
+import { isLayoutChoice } from "./types";
+import { LAYOUT_LABELS } from "./layoutCycle";
 
 export class ProjectSettingsModal extends Modal {
 	constructor(private readonly context: Context) {
@@ -48,7 +43,7 @@ export class ProjectSettingsModal extends Modal {
 			)
 			.addDropdown((dropdown) =>
 				dropdown
-					.addOptions(LAYOUT_OPTIONS)
+					.addOptions(LAYOUT_LABELS)
 					.setValue(this.context.versionedData.getLayout())
 					.onChange((value) => {
 						if (isLayoutChoice(value)) {

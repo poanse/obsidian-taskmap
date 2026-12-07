@@ -8,7 +8,8 @@ import {
 } from "obsidian";
 import type TaskmapPlugin from "./main";
 import { FolderSuggest } from "./helpers/FolderSuggest";
-import { isLayoutChoice, LayoutChoice } from "./types";
+import { isLayoutChoice } from "./types";
+import { LAYOUT_LABELS } from "./layoutCycle";
 import {
 	DEFAULT_SETTINGS,
 	isSettingKey,
@@ -62,11 +63,7 @@ export class TaskmapSettingTab extends PluginSettingTab {
 				control: {
 					type: "dropdown",
 					key: "defaultLayout",
-					options: {
-						[LayoutChoice.Tree]: "Tree",
-						[LayoutChoice.DoubleRow]: "Double row",
-						[LayoutChoice.TopDown]: "Top down",
-					},
+					options: LAYOUT_LABELS,
 				},
 			},
 			{
