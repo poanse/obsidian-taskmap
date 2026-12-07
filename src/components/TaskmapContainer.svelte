@@ -16,6 +16,7 @@
 	import {
 		clampZoomScale,
 		historyKeyAction,
+		isRemoveTaskKey,
 		MAX_ZOOM_SCALE,
 		MIN_ZOOM_SCALE,
 		panDeltaFromWheel,
@@ -107,8 +108,8 @@
 			context.chosenBlockedId = NoTaskId;
 			e.stopPropagation();
 			return;
-		} else if (e.key === "Delete") {
-			if (context.selectedTaskId !== NoTaskId) {
+		} else if (isRemoveTaskKey(e, Platform.isMacOS)) {
+			if (context.selectedTaskId !== NoTaskId && context.selectedTaskId !== RootTaskId) {
 				context.versionedData.removeTaskSingle(context.selectedTaskId);
 				context.selectedTaskId = NoTaskId;
 			}

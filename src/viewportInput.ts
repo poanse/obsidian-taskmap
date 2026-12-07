@@ -130,6 +130,20 @@ export function historyKeyAction(
 	return null;
 }
 
+/**
+ * Delete (forward delete) removes the selected task, as does Cmd/Ctrl with
+ * Backspace, which is the key labelled Delete on a Mac keyboard.
+ */
+export function isRemoveTaskKey(
+	event: { key: string; ctrlKey: boolean; metaKey: boolean },
+	isMac: boolean,
+): boolean {
+	if (event.key === "Delete") {
+		return true;
+	}
+	return event.key === "Backspace" && usesCommandModifier(event, isMac);
+}
+
 /** 1 zooms in, -1 zooms out, null is not a zoom key. */
 export function zoomKeyDirection(event: { key: string }): 1 | -1 | null {
 	if (event.key === "ArrowUp") {

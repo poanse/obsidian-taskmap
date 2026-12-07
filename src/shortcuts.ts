@@ -23,7 +23,12 @@ export function shortcutDescriptions(isMac: boolean): ShortcutDescription[] {
 		},
 		{
 			action: "Remove selected task",
-			combos: [isMac ? ["Fn", "Delete"] : ["Delete"]],
+			combos: isMac
+				? [
+						[mod, "Delete"],
+						["Fn", "Delete"],
+					]
+				: [["Delete"], [mod, "Backspace"]],
 		},
 		{
 			action: "Clear selection or cancel toolbar action",

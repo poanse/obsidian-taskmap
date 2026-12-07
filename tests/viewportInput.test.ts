@@ -4,6 +4,7 @@ import {
 	canZoomInDirection,
 	clampZoomScale,
 	historyKeyAction,
+	isRemoveTaskKey,
 	isDefaultZoomScale,
 	MAX_ZOOM_SCALE,
 	MIN_ZOOM_SCALE,
@@ -230,4 +231,27 @@ void test("on-screen zoom uses the keyboard zoom step and its limits", () => {
 	assert.equal(canZoomInDirection(MIN_ZOOM_SCALE, 1), true);
 	assert.equal(isDefaultZoomScale(1), true);
 	assert.equal(isDefaultZoomScale(scaleAfterKeyboardZoom(1, 1, 100)), false);
+});
+
+void test("Cmd+Delete on a Mac (Backspace key) or forward Delete removes the selected task", () => {
+	const key = (k: string, mods: { meta?: boolean; ctrl?: boolean } = {}) => ({
+		key: k,
+		metaKey: mods.meta ?? false,
+		ctrlKey: mods.ctrl ?? false,
+	});
+	assert.equal(isRemoveTaskKey(key("Backspace", { meta: true }), true), true);
+	assert.equal(isRemoveTaskKey(key("Backspace", { ctrl: true }), true), true);
+	assert.equal(isRemoveTaskKey(key("Delete"), true), true);
+	assert.equal(
+		isRemoveTaskKey(key("Backspace", { ctrl: true }), false),
+		true,
+	);
+	assert.equal(isRemoveTaskKey(key("Delete"), false), true);
+	// Plain Backspace stays harmless, and Cmd does not count off macOS.
+	assert.equal(isRemoveTaskKey(key("Backspace"), true), false);
+	assert.equal(
+		isRemoveTaskKey(key("Backspace", { meta: true }), false),
+		false,
+	);
+	assert.equal(isRemoveTaskKey(key("z", { meta: true }), true), false);
 });
